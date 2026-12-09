@@ -1,13 +1,9 @@
--- Лабораторная работа 6.
--- Два триггера и две хранимые процедуры.
 
 BEGIN;
 
 SET search_path TO transport_card;
 
--- ============================================================
 -- ТРИГГЕР 1. Контроль повторных валидаций
--- ============================================================
 
 CREATE OR REPLACE FUNCTION trg_check_duplicate_validation()
 RETURNS TRIGGER
@@ -17,9 +13,6 @@ DECLARE
     v_existing e9_validation%ROWTYPE;
     v_lock_key BIGINT;
 BEGIN
-    -- Один и тот же идентификатор события нельзя одновременно
-    -- обработать в двух сеансах. Транзакционная advisory-блокировка
-    -- снимается автоматически при COMMIT или ROLLBACK.
     v_lock_key := hashtextextended(
         NEW.validator_id::TEXT || ':' || NEW.device_event_number::TEXT,
         0
@@ -73,9 +66,7 @@ FOR EACH ROW
 EXECUTE FUNCTION trg_check_duplicate_validation();
 
 
--- ============================================================
 -- ТРИГГЕР 2. Контроль использования льготных тарифов
--- ============================================================
 
 CREATE OR REPLACE FUNCTION trg_check_benefit_tariff()
 RETURNS TRIGGER
@@ -208,19 +199,7 @@ FOR EACH ROW
 EXECUTE FUNCTION trg_check_benefit_tariff();
 
 
--- ============================================================
 -- ПРОЦЕДУРА 1. Обработка пакета валидаций
---
--- Формат p_events:
--- [
---   {
---     "event_number": 101,
---     "card_number": "T0000000002",
---     "validated_at": "2026-12-01T10:00:00+03",
---     "received_at": "2026-12-01T10:00:05+03"
---   }
--- ]
--- ============================================================
 
 CREATE OR REPLACE PROCEDURE proc_process_validation_batch(
     IN p_validator_id BIGINT,
@@ -563,12 +542,7 @@ BEGIN
 END;
 $$;
 
-
--- ============================================================
 -- ПРОЦЕДУРА 2. Пересчёт пересадочных цепочек
--- Интервал задаётся как [p_period_start, p_period_end).
--- ============================================================
-
 CREATE OR REPLACE PROCEDURE proc_recalculate_transfer_chains(
     IN p_card_id BIGINT,
     IN p_period_start TIMESTAMPTZ,
