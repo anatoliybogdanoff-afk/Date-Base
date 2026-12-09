@@ -1,13 +1,8 @@
--- Лабораторная работа 6.
--- Подготовка схемы для триггеров и процедур.
--- Выполнять после lab4/sql/01_schema.sql и lab4/sql/02_initial_data.sql.
+
 
 BEGIN;
 
 SET search_path TO transport_card;
-
--- Поля номера события и времени поступления использовались в ЛР5.
--- IF NOT EXISTS позволяет запускать этот файл и после prepare_for_5.sql.
 ALTER TABLE e9_validation
     ADD COLUMN IF NOT EXISTS device_event_number BIGINT,
     ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ;
@@ -47,7 +42,6 @@ ALTER TABLE e9_validation
 CREATE INDEX IF NOT EXISTS ix_e9_validator_event
     ON e9_validation (validator_id, device_event_number);
 
--- Базовая стоимость нужна для пересчёта стоимости пересадок.
 ALTER TABLE e10_trip
     ADD COLUMN IF NOT EXISTS base_fare NUMERIC(12, 2);
 
@@ -64,7 +58,6 @@ ALTER TABLE e10_trip
 ALTER TABLE e10_trip
     ADD CONSTRAINT ck_e10_base_fare CHECK (base_fare >= 0);
 
--- Признак льготного тарифа и требуемый вид льготы.
 ALTER TABLE e5_tariff_product
     ADD COLUMN IF NOT EXISTS requires_benefit BOOLEAN NOT NULL DEFAULT FALSE,
     ADD COLUMN IF NOT EXISTS required_benefit_type VARCHAR(50);
@@ -80,8 +73,6 @@ ALTER TABLE e5_tariff_product
             AND btrim(required_benefit_type) <> ''
         )
     );
-
--- Дополнительные параметры правил пересадок из ЛР5.
 ALTER TABLE e7_transport_object
     ADD COLUMN IF NOT EXISTS route_code VARCHAR(30);
 
@@ -109,9 +100,6 @@ ALTER TABLE e11_transfer_rule
     ADD CONSTRAINT ck_e11_max_transfer_minutes
         CHECK (max_transfer_minutes > 0);
 
--- Корректировка пересадок хранится отдельной операцией.
--- Для adjustment поле amount является знаковым:
--- положительное значение возвращает деньги, отрицательное списывает.
 ALTER TABLE e13_balance_operation
     ADD COLUMN IF NOT EXISTS source_scope VARCHAR(200),
     ADD COLUMN IF NOT EXISTS source_key VARCHAR(250);
@@ -141,8 +129,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_e13_adjustment_source_key
     WHERE operation_type = 'adjustment'
       AND source_key IS NOT NULL;
 
--- Состояние последнего пересчёта обеспечивает идемпотентность:
--- повторный вызов с теми же событиями ничего не создаёт.
 CREATE TABLE IF NOT EXISTS lab6_transfer_recalc_state (
     card_id BIGINT NOT NULL,
     period_start TIMESTAMPTZ NOT NULL,
