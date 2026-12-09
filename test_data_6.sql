@@ -1,4 +1,4 @@
--- Тестовые данные для ЛР6. Выполнять после 00 и 01.
+
 
 BEGIN;
 SET search_path TO transport_card;
@@ -101,7 +101,6 @@ WHERE card.card_number = 'LAB6-BENEFIT'
   AND product.product_name = 'ЛР6: студенческий тариф'
 ON CONFLICT (card_id, tariff_product_id, activated_at) DO NOTHING;
 
--- Обычный тестовый тариф поддерживает правило «90 минут».
 INSERT INTO e17_tariff_product_transfer_rule (
     tariff_product_id, transfer_rule_id, start_date, end_date
 )
