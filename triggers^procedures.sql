@@ -239,9 +239,6 @@ BEGIN
         SELECT event.value
         FROM jsonb_array_elements(p_events) AS event(value)
     LOOP
-        -- Блок EXCEPTION является под-транзакцией PL/pgSQL.
-        -- Если один элемент пакета падает, его INSERT/UPDATE откатываются,
-        -- а остальные события продолжают обрабатываться.
         DECLARE
             v_event_number BIGINT;
             v_card_number VARCHAR(20);
