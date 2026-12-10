@@ -1,13 +1,8 @@
--- Лабораторная работа 7.
--- Воспроизводимый набор данных для анализа планов выполнения.
--- Выполнять после файлов ЛР4 и ЛР5.
 
 SET search_path TO transport_card;
 
 BEGIN;
 
--- Возвращаем базу в исходное состояние перед повторным экспериментом.
--- Иначе «план до оптимизации» случайно использует индексы прошлого запуска.
 DROP INDEX IF EXISTS ix_lab7_trip_started_cover;
 DROP INDEX IF EXISTS ix_lab7_validation_join_cover;
 DROP INDEX IF EXISTS ix_lab7_operation_completed_period;
@@ -15,7 +10,6 @@ DROP INDEX IF EXISTS ix_lab7_appeal_period_card;
 DROP INDEX IF EXISTS ix_lab7_operation_at_demo;
 DROP INDEX IF EXISTS ix_lab7_product_status_demo;
 
--- Старые продукты связываем с правилом «90 минут», если связь отсутствует.
 INSERT INTO e17_tariff_product_transfer_rule (
     tariff_product_id,
     transfer_rule_id,
@@ -32,8 +26,6 @@ CROSS JOIN e11_transfer_rule AS rule
 WHERE rule.rule_name = '90 минут'
 ON CONFLICT (tariff_product_id, transfer_rule_id) DO NOTHING;
 
--- Небольшая карта соответствия нужна, чтобы равномерно распределить
--- новые поездки по существующим картам и тарифным продуктам.
 CREATE TEMP TABLE lab7_card_product_map ON COMMIT DROP AS
 SELECT
     ROW_NUMBER() OVER (ORDER BY card_product.card_product_id) AS position_no,
@@ -43,12 +35,8 @@ SELECT
     card_product.tariff_product_id
 FROM e6_card_product AS card_product;
 
--- Пользовательские триггеры из ЛР6 не нужны во время массовой
--- технической загрузки. Ограничения PK/FK при этом продолжают работать.
 ALTER TABLE e9_validation DISABLE TRIGGER USER;
 
--- 200 000 успешных валидаций за период 2024–2027 гг.
--- Соседние события относятся к одной карте: затем они образуют цепочку.
 INSERT INTO e9_validation (
     validation_id,
     card_id,
@@ -82,7 +70,6 @@ ON CONFLICT (validation_id) DO NOTHING;
 
 ALTER TABLE e9_validation ENABLE TRIGGER USER;
 
--- Для каждой принятой валидации создаётся поездка.
 INSERT INTO e10_trip (
     trip_id,
     card_id,
@@ -106,7 +93,6 @@ JOIN lab7_card_product_map AS map
   ON map.position_no = 1 + (((event_no - 1) / 2) % map.position_count)
 ON CONFLICT (trip_id) DO NOTHING;
 
--- Каждая пара соседних поездок образует пересадочную цепочку.
 INSERT INTO e12_transfer_chain (
     transfer_chain_id,
     card_id,
@@ -158,7 +144,6 @@ SELECT
 FROM generate_series(1, 100000) AS series(pair_no)
 ON CONFLICT DO NOTHING;
 
--- Карты и владельцы для финансовых операций и обращений.
 CREATE TEMP TABLE lab7_card_map ON COMMIT DROP AS
 SELECT
     ROW_NUMBER() OVER (ORDER BY card.card_id) AS position_no,
@@ -168,8 +153,6 @@ SELECT
 FROM e2_card AS card
 WHERE card.owner_id IS NOT NULL;
 
--- 300 000 финансовых операций. Большая часть завершена,
--- но есть pending/cancelled для проверки частичного индекса.
 INSERT INTO e13_balance_operation (
     balance_operation_id,
     card_id,
@@ -208,7 +191,6 @@ JOIN lab7_card_map AS map
   ON map.position_no = 1 + ((operation_no - 1) % map.position_count)
 ON CONFLICT (balance_operation_id) DO NOTHING;
 
--- 50 000 обращений. Половина относится к ошибочным списаниям.
 INSERT INTO e14_appeal (
     appeal_id,
     owner_id,
@@ -239,7 +221,6 @@ JOIN lab7_card_map AS map
   ON map.position_no = 1 + ((appeal_no - 1) % map.position_count)
 ON CONFLICT (appeal_id) DO NOTHING;
 
--- После ручных identity-значений переводим последовательности вперёд.
 SELECT setval(
     pg_get_serial_sequence('e9_validation', 'validation_id'),
     (SELECT MAX(validation_id) FROM e9_validation)
@@ -265,7 +246,6 @@ COMMIT;
 
 ANALYZE;
 
--- Фактический объём данных для отчёта.
 SELECT 'e9_validation' AS table_name, COUNT(*) AS row_count FROM e9_validation
 UNION ALL
 SELECT 'e10_trip', COUNT(*) FROM e10_trip
