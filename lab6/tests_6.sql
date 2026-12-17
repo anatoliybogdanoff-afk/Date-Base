@@ -349,7 +349,6 @@ EXCEPTION
 END;
 $$;
 
--- Итоговые данные для скриншотов отчёта.
 SELECT
     validation.validation_id,
     validation.validator_id,
