@@ -261,7 +261,6 @@ BEGIN
         v_chain_count, v_adjustment;
 END;
 $$;
--- Ожидается: chains=1, adjustment=70.00.
 
 -- Повторный вызов не создаёт ещё одну корректировку.
 DO $$
@@ -286,7 +285,6 @@ BEGIN
         v_chain_count, v_adjustment;
 END;
 $$;
--- Ожидается: adjustment=0.00.
 
 -- Поздно поступившее событие: validated_at=10:20, received_at=13:00.
 CALL proc_process_validation_batch(
@@ -319,7 +317,6 @@ BEGIN
         v_chain_count, v_adjustment;
 END;
 $$;
--- Ожидается: chains=1, новая adjustment=70.00.
 
 -- Негативный сценарий: конец интервала раньше начала.
 DO $$
