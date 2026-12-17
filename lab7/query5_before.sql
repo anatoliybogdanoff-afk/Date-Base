@@ -1,4 +1,4 @@
--- Запрос №5 из ЛР5: исходный вариант.
+
 
 SET search_path TO transport_card;
 
